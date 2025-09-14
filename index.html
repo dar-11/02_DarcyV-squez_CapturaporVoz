@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Captura por Voz</title>
+  <style>
+    body {
+      font-family: 'Segoe UI', sans-serif;
+      text-align: center;
+      background: linear-gradient(135deg, #f64141, #fca2a2);
+      padding: 20px;
+      color: #333;
+    }
+
+    h1 {
+      margin-bottom: 20px;
+    }
+
+    video, canvas {
+      width: 80%;
+      max-width: 500px;
+      margin: 10px auto;
+      border: 3px solid #333;
+      border-radius: 8px;
+      display: block;
+    }
+
+    button, select {
+      padding: 10px 20px;
+      font-size: 16px;
+      margin: 10px;
+      border: none;
+      border-radius: 5px;
+      cursor: pointer;
+      background-color: #0077cc;
+      color: white;
+      transition: background-color 0.3s ease;
+    }
+
+    button:hover {
+      background-color: #005fa3;
+    }
+
+    select {
+      background-color: #ffffff;
+      color: #333;
+      border: 2px solid #0077cc;
+    }
+  </style>
+</head>
+<body>
+  <h1>Di "Foto" y captura tu momento</h1>
+  <video id="video" autoplay></video>
+  <canvas id="canvas"></canvas>
+
+  <div>
+    <label for="formatSelect">Formato:</label>
+    <select id="formatSelect">
+      <option value="png">PNG</option>
+      <option value="jpeg">JPEG</option>
+    </select>
+    <button id="downloadBtn">Descargar Foto</button>
+  </div>
+
+  <script>
+    const video = document.getElementById('video');
+    const canvas = document.getElementById('canvas');
+    const ctx = canvas.getContext('2d');
+    const downloadBtn = document.getElementById('downloadBtn');
+    const formatSelect = document.getElementById('formatSelect');
+
+    navigator.mediaDevices.getUserMedia({ video: true })
+      .then(stream => {
+        video.srcObject = stream;
+      })
+      .catch(err => console.error('Error al acceder a la cámara:', err));
+
+    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+    const recognition = new SpeechRecognition();
+    recognition.lang = 'es-ES';
+    recognition.continuous = true;
+    recognition.start();
+
+    recognition.onresult = event => {
+      const transcript = event.results[event.results.length - 1][0].transcript.trim().toLowerCase();
+      if (transcript.includes('foto')) {
+        tomarFoto();
+      }
+    };
+
+    function tomarFoto() {
+      canvas.width = video.videoWidth;
+      canvas.height = video.videoHeight;
+      ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+    }
+
+    downloadBtn.addEventListener('click', () => {
+      const format = formatSelect.value;
+      const mimeType = format === 'jpeg' ? 'image/jpeg' : 'image/png';
+      const link = document.createElement('a');
+      link.download = `foto.${format}`;
+      link.href = canvas.toDataURL(mimeType);
+      link.click();
+    });
+  </script>
+</body>
+</html>
